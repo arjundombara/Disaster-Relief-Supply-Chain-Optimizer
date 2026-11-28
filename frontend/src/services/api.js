@@ -216,9 +216,44 @@ export const api = {
       body: JSON.stringify(reviewData)
     }),
 
+  // Admin-to-Worker Orders
+  createOrder: (orderData) =>
+    request('/orders', {
+      method: 'POST',
+      body: JSON.stringify(orderData),
+    }),
+  getOrders: () => request('/orders'),
+  getMyOrders: () => request('/orders/my-orders'),
+  getOrderById: (id) => request(`/orders/${id}`),
+  acceptOrder: (id, payload = {}) =>
+    request(`/orders/${id}/accept`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  rejectOrder: (id, payload = {}) =>
+    request(`/orders/${id}/reject`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  startOrder: (id, payload = {}) =>
+    request(`/orders/${id}/start`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  updateOrderProgress: (id, payload = {}) =>
+    request(`/orders/${id}/progress`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  completeOrder: (id, payload = {}) =>
+    request(`/orders/${id}/complete`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
   // Notifications
   getNotifications: (unreadOnly = false) =>
     request(`/notifications?unreadOnly=${unreadOnly}`),
   markNotificationAsRead: (id) => request(`/notifications/${id}/read`, { method: 'PATCH' }),
-  markAllNotificationsAsRead: () => request('/notifications/read-all', { method: 'POST' }),
+  markAllNotificationsAsRead: () => request('/notifications/mark-all-read', { method: 'POST' }),
 };

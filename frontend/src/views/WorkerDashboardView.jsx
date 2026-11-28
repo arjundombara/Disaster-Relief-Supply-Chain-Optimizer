@@ -4,8 +4,9 @@ import {
   Calendar, Check, ShieldAlert, AlertCircle, RefreshCw, Navigation
 } from 'lucide-react';
 import { api, authStorage } from '../services/api';
+import MyOrdersSection from '../components/MyOrdersSection';
 
-export default function WorkerDashboardView({ currentUser, showAlert }) {
+export default function WorkerDashboardView({ currentUser, showAlert, onOrdersCountChange }) {
   const [tasks, setTasks] = useState([]);
   const [instructions, setInstructions] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -156,8 +157,17 @@ export default function WorkerDashboardView({ currentUser, showAlert }) {
         </button>
       </div>
 
+      {/* My Orders Section (Admin-to-Worker Direct Orders + Map) */}
+      <div style={{ marginTop: '16px' }}>
+        <MyOrdersSection
+          currentUser={currentUser}
+          showAlert={showAlert}
+          onOrdersCountChange={onOrdersCountChange}
+        />
+      </div>
+
       {/* Grid: Instructions & Tasks */}
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '20px', marginTop: '16px' }}>
+      <div className="worker-dashboard-grid" style={{ marginTop: '16px' }}>
         {/* Left Column: Assigned Tasks */}
         <div className="card">
           <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

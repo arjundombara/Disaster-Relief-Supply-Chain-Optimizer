@@ -14,6 +14,8 @@ import DisasterView from './views/DisasterView';
 import DeliveryApprovalView from './views/DeliveryApprovalView';
 import InventoryLedgerView from './views/InventoryLedgerView';
 import WorkerDashboardView from './views/WorkerDashboardView';
+import WorkerOrdersView from './views/WorkerOrdersView';
+import MyOrdersSection from './components/MyOrdersSection';
 import { api, authStorage } from './services/api';
 
 export default function App() {
@@ -32,6 +34,8 @@ export default function App() {
   const [shipments, setShipments] = useState([]);
   const [disasters, setDisasters] = useState([]);
   const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
+  const [workerOrdersCount, setWorkerOrdersCount] = useState(0);
+  const [myOrdersCount, setMyOrdersCount] = useState(0);
 
   // Optimization computation state
   const [lastFlowResult, setLastFlowResult] = useState(null);
@@ -60,6 +64,21 @@ export default function App() {
       if (shipmentsData) setShipments(shipmentsData);
       if (disastersData) setDisasters(disastersData);
       setPendingApprovalsCount((reportsData || []).length);
+
+      const user = authStorage.getUser();
+      if (user?.role === 'ADMIN') {
+        const ordersData = await api.getOrders().catch(() => []);
+        setWorkerOrdersCount(Array.isArray(ordersData) ? ordersData.length : 0);
+      } else if (user?.role === 'WORKER') {
+        const myOrders = await api.getMyOrders().catch(() => []);
+        const activeCount = Array.isArray(myOrders)
+          ? myOrders.filter((o) => ['PENDING', 'ACCEPTED', 'IN_PROGRESS'].includes(o.status)).length
+          : 0;
+        setMyOrdersCount(activeCount);
+      } else {
+        setWorkerOrdersCount(0);
+        setMyOrdersCount(0);
+      }
     } catch (err) {
       console.error('Failed to load initial data:', err);
     }
@@ -249,7 +268,9 @@ export default function App() {
           routes: routes.length,
           shipments: shipments.length,
           disasters: disasters.length,
-          pendingApprovals: pendingApprovalsCount
+          pendingApprovals: pendingApprovalsCount,
+          workerOrders: workerOrdersCount,
+          myOrders: myOrdersCount
         }}
       />
 
@@ -263,7 +284,14 @@ export default function App() {
           onResetDemo={handleResetDemo}
           loadingAction={loadingAction}
           stats={stats}
-          onNotificationSelect={() => setActiveTab('disasters')}
+          onNotificationSelect={(notification) => {
+            const type = notification?.notificationType || notification?.type || '';
+            if (type.startsWith('ORDER_')) {
+              setActiveTab(userRole === 'WORKER' ? 'my-orders' : 'worker-orders');
+            } else {
+              setActiveTab('disasters');
+            }
+          }}
         />
 
         <main className="content-body">
@@ -340,6 +368,17 @@ export default function App() {
             />
           )}
 
+          {activeTab === 'worker-orders' && (
+            <WorkerOrdersView
+              currentUser={currentUser}
+              distributionPoints={distributionPoints}
+              depots={depots}
+              routes={routes}
+              showAlert={showAlert}
+              onOrdersCountChange={setWorkerOrdersCount}
+            />
+          )}
+
           {activeTab === 'deliveries' && (
             <DeliveryView
               shipments={shipments}
@@ -357,7 +396,27 @@ export default function App() {
           )}
 
           {activeTab === 'worker-console' && (
-            <WorkerDashboardView currentUser={currentUser} showAlert={showAlert} />
+            <WorkerDashboardView
+              currentUser={currentUser}
+              showAlert={showAlert}
+              onOrdersCountChange={setMyOrdersCount}
+            />
+          )}
+
+          {activeTab === 'my-orders' && (
+            <div className="view-container">
+              <div className="page-header">
+                <div className="page-header-title">
+                  <h2>My Orders</h2>
+                  <p>View Admin-assigned orders, navigate to disaster zones, and update execution status</p>
+                </div>
+              </div>
+              <MyOrdersSection
+                currentUser={currentUser}
+                showAlert={showAlert}
+                onOrdersCountChange={setMyOrdersCount}
+              />
+            </div>
           )}
 
           {activeTab === 'reports' && (

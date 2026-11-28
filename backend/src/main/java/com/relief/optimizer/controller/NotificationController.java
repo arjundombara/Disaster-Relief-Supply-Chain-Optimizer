@@ -47,7 +47,7 @@ public class NotificationController {
         return ResponseEntity.ok(notificationService.markAsRead(id, username));
     }
 
-    @PostMapping("/mark-all-read")
+    @PostMapping({"/mark-all-read", "/read-all"})
     @Operation(summary = "Mark all notifications as read for current user")
     public ResponseEntity<Map<String, String>> markAllAsRead(Authentication authentication) {
         String username = authentication != null ? authentication.getName() : "admin";

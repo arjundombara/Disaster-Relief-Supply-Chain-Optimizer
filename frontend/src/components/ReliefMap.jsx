@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -8,6 +7,8 @@ export default function ReliefMap({
   distributionPoints = [],
   routes = [],
   flowEdges = [],
+  orders = [],
+  selectedOrder = null,
 }) {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
@@ -23,7 +24,6 @@ export default function ReliefMap({
       zoomControl: true,
     });
 
-    // OpenStreetMap tiles do not require a CARTO API key.
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -46,7 +46,7 @@ export default function ReliefMap({
     };
   }, []);
 
-  // Refresh markers, popups, and routes when data changes.
+  // Refresh markers, popups, routes, and assigned order destinations when data changes.
   useEffect(() => {
     const map = mapInstanceRef.current;
     const layerGroup = layerGroupRef.current;
@@ -185,6 +185,10 @@ export default function ReliefMap({
         iconAnchor: [18, 18],
       });
 
+      const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+        `${point.latitude},${point.longitude}`
+      )}`;
+
       const marker = L.marker(coordinates(point), {
         icon: pointIcon,
       }).bindPopup(`
@@ -201,11 +205,14 @@ export default function ReliefMap({
           </div>
           <div><strong>Address:</strong> ${point.address ?? 'Disaster Zone'}</div>
           <hr/>
-          <div style="background:#fee2e2;padding:6px;border-radius:4px">
+          <div style="background:#fee2e2;padding:6px;border-radius:4px;margin-bottom:6px">
             <strong>Food Demand:</strong> ${point.foodDemand ?? 0} kg<br/>
             <strong>Water Demand:</strong> ${point.waterDemand ?? 0} L<br/>
             <strong>Medicine Demand:</strong> ${point.medicineDemand ?? 0} kits
           </div>
+          <a href="${navUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#2563eb;color:#fff;padding:5px 10px;border-radius:4px;text-decoration:none;font-size:12px;font-weight:600">
+            Navigate to Location
+          </a>
         </div>
       `);
 
@@ -284,7 +291,96 @@ export default function ReliefMap({
       layerGroup.addLayer(line);
     });
 
-    if (bounds.length > 0) {
+    // Draw assigned order destination markers (and highlight selectedOrder).
+    let selectedMarker = null;
+    orders.forEach((order) => {
+      const lat = order?.distributionPointLatitude;
+      const lng = order?.distributionPointLongitude;
+      if (!hasCoordinates({ latitude: lat, longitude: lng })) return;
+
+      const isSelected = selectedOrder && String(selectedOrder.id) === String(order.id);
+      const color = isSelected ? '#06b6d4' : getSeverityColor(order.priority);
+      const size = isSelected ? 40 : 32;
+
+      const orderIcon = L.divIcon({
+        className: 'custom-order-marker',
+        html: `
+          <div style="
+            background:${isSelected ? '#0284c7' : color};
+            border:3px solid ${isSelected ? '#fef08a' : '#ffffff'};
+            color:white;
+            width:${size}px;
+            height:${size}px;
+            border-radius:50%;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-weight:bold;
+            font-size:15px;
+            box-shadow:0 0 ${isSelected ? '18px #38bdf8' : '12px rgba(0,0,0,0.4)'};
+          ">📦</div>
+        `,
+        iconSize: [size + 4, size + 4],
+        iconAnchor: [(size + 4) / 2, (size + 4) / 2],
+      });
+
+      const suppliesSummary = Object.entries(order.supplies || {})
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(', ');
+
+      const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${lat},${lng}`)}`;
+
+      const marker = L.marker([Number(lat), Number(lng)], {
+        icon: orderIcon,
+        zIndexOffset: isSelected ? 1000 : 500,
+      }).bindPopup(`
+        <div style="font-family:sans-serif;color:#1e293b;padding:4px;min-width:210px">
+          <div style="font-size:11px;font-weight:700;color:#2563eb;text-transform:uppercase">
+            Assigned Destination • ${order.orderCode || `ORD-${order.id}`}
+          </div>
+          <h4 style="margin:4px 0;font-size:14px">${order.distributionPointName || 'Assigned Zone'}</h4>
+          <div style="font-size:12px"><strong>Order:</strong> ${order.title || ''}</div>
+          <div style="font-size:12px"><strong>Status:</strong> ${order.status} | <strong>Priority:</strong> ${order.priority}</div>
+          <div style="font-size:12px"><strong>Address:</strong> ${order.distributionPointAddress || 'Disaster Sector'}</div>
+          ${order.disasterName ? `<div style="font-size:12px;color:#dc2626"><strong>Disaster:</strong> ${order.disasterName}</div>` : ''}
+          ${suppliesSummary ? `<div style="font-size:12px;margin-top:4px;background:#e0f2fe;padding:5px;border-radius:4px"><strong>Supplies:</strong> ${suppliesSummary}</div>` : ''}
+          <div style="margin-top:8px">
+            <a href="${navUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#2563eb;color:#fff;padding:5px 10px;border-radius:4px;text-decoration:none;font-size:12px;font-weight:600">
+              Navigate to Location
+            </a>
+          </div>
+        </div>
+      `);
+
+      layerGroup.addLayer(marker);
+      bounds.push([Number(lat), Number(lng)]);
+      if (isSelected) {
+        selectedMarker = marker;
+      }
+    });
+
+    if (
+      selectedOrder &&
+      hasCoordinates({
+        latitude: selectedOrder.distributionPointLatitude,
+        longitude: selectedOrder.distributionPointLongitude,
+      })
+    ) {
+      map.setView(
+        [
+          Number(selectedOrder.distributionPointLatitude),
+          Number(selectedOrder.distributionPointLongitude),
+        ],
+        11
+      );
+      if (selectedMarker) {
+        setTimeout(() => {
+          if (mapInstanceRef.current === map) {
+            selectedMarker.openPopup();
+          }
+        }, 120);
+      }
+    } else if (bounds.length > 0) {
       map.fitBounds(bounds, {
         padding: [40, 40],
         maxZoom: 8,
@@ -298,7 +394,7 @@ export default function ReliefMap({
         map.invalidateSize();
       }
     });
-  }, [depots, distributionPoints, routes, flowEdges]);
+  }, [depots, distributionPoints, routes, flowEdges, orders, selectedOrder]);
 
   return (
     <div className="map-container">
@@ -307,7 +403,7 @@ export default function ReliefMap({
         style={{
           height: '100%',
           width: '100%',
-          minHeight: '400px',
+          minHeight: '360px',
         }}
       />
     </div>

@@ -12,7 +12,9 @@ import {
   Flame,
   ClipboardCheck,
   Database,
-  UserCheck
+  UserCheck,
+  ClipboardList,
+  Package
 } from 'lucide-react';
 
 export default function Sidebar({ activeTab, setActiveTab, counts = {}, userRole = 'ADMIN' }) {
@@ -25,6 +27,7 @@ export default function Sidebar({ activeTab, setActiveTab, counts = {}, userRole
     { id: 'locations', label: 'Affected Locations', icon: MapPin, count: counts.locations },
     { id: 'routes', label: 'Route Corridors', icon: RouteIcon, count: counts.routes },
     { id: 'optimization', label: 'Supply Optimizer', icon: Zap, highlight: true },
+    { id: 'worker-orders', label: 'Worker Orders', icon: ClipboardList, count: counts.workerOrders, highlight: true },
     { id: 'deliveries', label: 'Delivery Tracking', icon: Truck, count: counts.shipments },
     { id: 'approvals', label: 'Delivery Approvals', icon: ClipboardCheck, count: counts.pendingApprovals, badge: counts.pendingApprovals > 0 ? 'ALERT' : null },
     { id: 'ledger', label: 'Inventory Ledger', icon: Database },
@@ -35,6 +38,7 @@ export default function Sidebar({ activeTab, setActiveTab, counts = {}, userRole
 
   const workerNavItems = [
     { id: 'worker-console', label: 'My Assigned Missions', icon: Truck, highlight: true },
+    { id: 'my-orders', label: 'My Orders', icon: Package, count: counts.myOrders, highlight: true },
     { id: 'disasters', label: 'Official Directives', icon: Flame },
     { id: 'dashboard', label: 'Regional Overview', icon: LayoutDashboard },
   ];

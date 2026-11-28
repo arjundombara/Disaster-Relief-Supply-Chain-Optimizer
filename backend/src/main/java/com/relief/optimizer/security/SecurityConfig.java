@@ -110,6 +110,9 @@ public class SecurityConfig {
                 .antMatchers("/api/flow/**", "/api/allocations/run").hasRole("ADMIN")
                 .antMatchers("/api/approvals/**").hasRole("ADMIN")
                 .antMatchers("/api/users/**").hasRole("ADMIN")
+                .antMatchers(HttpMethod.POST, "/api/orders").hasRole("ADMIN")
+                .antMatchers(HttpMethod.GET, "/api/orders").hasRole("ADMIN")
+                .antMatchers("/api/orders/**").authenticated()
                 .antMatchers("/api/instructions/create", "/api/instructions/*/publish", "/api/instructions/*/withdraw").hasRole("ADMIN")
                 // All other endpoints require authentication
                 .anyRequest().authenticated();

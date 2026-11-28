@@ -56,7 +56,7 @@ export default function Navbar({
 
       <div className="navbar-actions">
         {/* Notification Bell */}
-        <NotificationCenter onNotificationClick={onNotificationSelect} />
+        <NotificationCenter onNotificationClick={onNotificationSelect} currentUser={currentUser} />
 
         {/* Demo Data Quick Buttons */}
         <button

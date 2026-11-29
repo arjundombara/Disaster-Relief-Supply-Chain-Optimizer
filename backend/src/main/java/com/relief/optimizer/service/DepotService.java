@@ -86,11 +86,21 @@ public class DepotService {
         existing.setMaxCapacity(dto.getMaxCapacity());
         existing.setStatus(dto.getStatus() != null ? dto.getStatus() : "ACTIVE");
 
-        // Update inventories if provided
+        // Update inventories if provided.
+        // Only call adjustStock when the quantity actually changes so we never
+        // create a zero-quantity ADJUSTMENT transaction (which violates @Positive).
         if (dto.getInventories() != null) {
             for (DepotDto.InventoryItemDto invDto : dto.getInventories()) {
                 if (invDto.getAvailableQuantity() != null) {
-                    inventoryService.adjustStock(id, invDto.getSupplyType(), invDto.getAvailableQuantity(), "Depot update inventory", "admin");
+                    double newQty = invDto.getAvailableQuantity();
+                    // Look up the current stored quantity to avoid a no-op call.
+                    double currentQty = inventoryRepository
+                            .findByDepotIdAndSupplyType(id, invDto.getSupplyType())
+                            .map(inv -> inv.getAvailableQuantity() != null ? inv.getAvailableQuantity() : 0.0)
+                            .orElse(0.0);
+                    if (Math.abs(newQty - currentQty) > 1e-9) {
+                        inventoryService.adjustStock(id, invDto.getSupplyType(), newQty, "Depot update inventory", "admin");
+                    }
                 }
             }
         }

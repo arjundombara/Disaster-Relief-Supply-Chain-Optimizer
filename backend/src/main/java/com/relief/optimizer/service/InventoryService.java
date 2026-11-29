@@ -192,13 +192,18 @@ public class InventoryService {
         inventory.setPhysicalQuantity(Math.max(0.0, inventory.getPhysicalQuantity() + delta));
         inventory = inventoryRepository.save(inventory);
 
-        InventoryTransaction tx = new InventoryTransaction(
-                null, depot.getId(), depot.getCode(), supplyType,
-                TransactionType.ADJUSTMENT, Math.abs(delta),
-                inventory.getAvailableQuantity(), inventory.getReservedQuantity(),
-                reason != null ? reason : "Manual administrative stock adjustment", null, username
-        );
-        transactionRepository.save(tx);
+        // Only record a ledger entry when there is an actual stock change.
+        // A zero delta means the quantity was not modified; persisting a
+        // transaction with quantity=0 would violate the @Positive constraint.
+        if (Math.abs(delta) > 1e-9) {
+            InventoryTransaction tx = new InventoryTransaction(
+                    null, depot.getId(), depot.getCode(), supplyType,
+                    TransactionType.ADJUSTMENT, Math.abs(delta),
+                    inventory.getAvailableQuantity(), inventory.getReservedQuantity(),
+                    reason != null ? reason : "Manual administrative stock adjustment", null, username
+            );
+            transactionRepository.save(tx);
+        }
         return inventory;
     }
 
